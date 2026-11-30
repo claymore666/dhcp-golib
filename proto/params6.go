@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/netip"
+	"slices"
 
 	"github.com/claymore666/dhcp-golib/wire"
 )
@@ -241,13 +242,22 @@ func (p Params6) validate() error {
 	default:
 		return fmt.Errorf("%w: %s", ErrBadMode6, p.Mode)
 	}
-	if p.IID != IIDModeEUI64 && p.IID != IIDModeStablePrivacy {
+	if !slices.Contains(AllIIDModes(), p.IID) {
 		return fmt.Errorf("%w: %s", ErrBadIIDMode, p.IID)
 	}
-	// stable-privacy reads no link address, so it asks for its own inputs in
-	// LinkAddr's place (dhcp-golib#54).
+	// a token no mode reads is a caller's mistake whether or not this Mode forms addresses
+	// (dhcp-golib#103).
+	if p.IID != IIDModeToken && p.IIDToken != ([8]byte{}) {
+		return fmt.Errorf("%w: IID is %s", ErrIIDTokenWithoutTokenMode, p.IID)
+	}
+	// stable-privacy and the token read no link address, so each asks for its
+	// own inputs in LinkAddr's place (dhcp-golib#54, dhcp-golib#103).
 	switch {
 	case !p.Mode.formsAddresses():
+	case p.IID == IIDModeToken:
+		if err := ValidateIIDToken(p.IIDToken); err != nil {
+			return err
+		}
 	case p.IID == IIDModeStablePrivacy:
 		if len(p.IIDSecret) < MinIIDSecretLen {
 			return fmt.Errorf("%w: %d octets", ErrShortIIDSecret, len(p.IIDSecret))
