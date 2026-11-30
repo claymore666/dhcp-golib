@@ -68,7 +68,7 @@ them. Work after M8 is named by its issue and by the release it ships in, not
 by a milestone letter.
 
 
-## Coverage by claim, through v1.5.2
+## Coverage by claim, through v1.6.0
 
 One IPv4 lease and one DHCPv6 lease, each taken and KEPT: INIT to BOUND over a
 real socket, renewed at T1 and rebound at T2, given back or refused. Every
@@ -613,6 +613,51 @@ entry below is a test. The DHCPv6 half has its own list after the IPv4 one.
   `TestPacketTransportFollowsARelayToANewHardwareAddress`,
   `TestPacketTransportLearnsOnlyAnAddressableServerFromAReply`;
   [#94](https://github.com/claymore666/dhcp-golib/issues/94)).
+- **A caller-supplied SLAAC interface identifier.** `IIDModeToken` forms every
+  address from the prefix and the eight octets in `Params6.IIDToken`, as
+  supplied: no u/g bit inversion, no hashing, the same low half for every
+  advertised prefix. Two prefixes in one advertisement, a token with its u bit
+  set and a token of `::53` each end as the prefix plus exactly those octets
+  (`TestATokenAddressIsThePrefixAndTheTokenOverTwoPrefixes`), whatever the link
+  address is, and with none at all
+  (`TestATokenAddressIsTheSameWhateverTheLinkAddressIs`,
+  `TestACleanTokenAddressIsTheOneTheCallerIsGiven`,
+  `TestNewSixAcceptsATokenParamsWithoutALinkAddress`,
+  `TestTheAutoFallbackFormsTheTokenAddressWithoutALinkAddress`). The
+  identifiers that cannot be used are refused, and the rule is
+  `ValidateIIDToken`, exported so a caller can refuse the same value before it
+  builds `Params6`. RFC 5453 §2 says a reserved identifier "MUST NOT be used
+  for autonomous autoconfiguration": zero, the subnet-router anycast
+  identifier, and the `fdff:ffff:ffff:ff80` range from §3's table; the IANA
+  Ethernet block is held in the registry that §3 creates, and
+  `ValidateIIDToken`'s comment gives both ranges. Every boundary of both ranges
+  is driven, one value either side of each
+  (`TestValidateIIDTokenRefusesTheReservedIdentifiers`), `New6` returns the
+  error from it under SLAAC and Auto
+  (`TestNewSixRefusesATokenParamsItCannotRun`), and a non-zero token under
+  EUI-64 or stable-privacy is refused whatever `Mode6` is, so a token no mode
+  reads does not pass quietly
+  (`TestNewSixRefusesATokenSetUnderAnotherIdentifierMode`). The two other
+  modes form what they formed before, with the token field set or not
+  (`TestTheTokenFieldChangesNothingForTheOtherModes`), and the new mode is
+  declared and prints by name
+  (`TestTheTokenModeIsDeclaredAndPrintsByName`,
+  `TestTheTokenModeJournalNamesTheAddressAndNoUndeclaredMode`). The token has
+  no second candidate, so a duplicate ends that prefix as EUI-64's does: no
+  second address is checked, the reason is a conflict, the journal has no
+  DAD_Counter, and the router's re-advertisement is charged to the duplicate
+  ignore count; the retry budget is zero
+  (`TestADuplicateTokenAddressEndsThePrefixAndNothingElseIsFormed`,
+  `TestATokenSourceHasNoRetryBudget`). The token is in the `Params6` snapshot,
+  through its JSON encoding, and a run replayed from the encoded record forms
+  the same address, a different token diverges with `ErrReplayDiverged`, and a
+  record that lost the token is refused with `ErrZeroIIDToken`
+  (`TestASnapshotKeepsTheTokenThroughTheRecordsEncoding`,
+  `TestATokenRunReplaysFromItsEncodedRecordToTheTokenAddress`;
+  [#103](https://github.com/claymore666/dhcp-golib/issues/103)). Driven in the
+  state machine and the manager against decoded options, as the other two
+  modes are: no run on a real link, so a duplicate found by a real kernel on a token address is not
+  asserted.
 - **A socket that keeps the namespace it was opened in.** A client is built on
   a thread inside a network namespace of its own, the thread is then destroyed,
   and the client leases from a server that exists only in there. The goroutine
@@ -785,18 +830,7 @@ entry below is a test. The DHCPv6 half has its own list after the IPv4 one.
   counter lives as long as the machine and is not persisted, so a restart
   counts from the start again
   (`TestAResumedRetriedAddressFoundInUseSkipsToTheNextCounter`).
-  `IIDModeToken` is the third choice: the caller's own eight octets,
-  `Params6.IIDToken`, are the low half of every address formed, as supplied,
-  with no u/g bit flip and no hashing
-  (`TestATokenAddressIsThePrefixAndTheTokenOverTwoPrefixes`). It reads no link
-  address. New6 refuses a zero token and the identifiers the reserved
-  identifier registry forbids for autoconfiguration, and refuses a non-zero token
-  under another mode (`TestNewSixRefusesATokenParamsItCannotRun`,
-  `TestNewSixRefusesATokenSetUnderAnotherIdentifierMode`). The identifier has
-  no second candidate, so a duplicate ends the prefix as EUI-64's does and no
-  retry is made (`TestADuplicateTokenAddressEndsThePrefixAndNothingElseIsFormed`).
-  The token rides in the Params6 snapshot
-  (`TestATokenRunReplaysFromItsEncodedRecordToTheTokenAddress`).
+  `IIDModeToken`, the third choice, has its own entry below.
   BOUND, and it is the one thing on this list that has it: this claim is driven
   at ring 1 and ring 2 against tables and decoded options. There is no run
   against a router advertising on a real link yet, which is the only entry here
