@@ -194,10 +194,11 @@ func (m *Machine6) reportSLAAC(now Instant, rnd uint64, out *actions) {
 // container's whole IPv6 configuration to whichever node happened to answer
 // for one of its prefixes.
 //
-// AND THERE IS NO RETRY IN EUI-64 MODE. RFC 4862 §5.4 ends at "the address is
-// not unique"; the identifier is this link's own hardware address, so §5.5.3
-// offers no second candidate to form. (A stable-privacy identifier has one:
-// see the retry below, dhcp-golib#54.) The address is dropped and it is REMEMBERED as
+// AND THERE IS NO RETRY IN EUI-64 OR TOKEN MODE. RFC 4862 §5.4 ends at "the
+// address is not unique"; the identifier is this link's own hardware address
+// or the caller's token, so §5.5.3 offers no second candidate to form.
+// (A stable-privacy identifier has one: see the retry below, dhcp-golib#54,
+// dhcp-golib#103.) The address is dropped and it is REMEMBERED as
 // refused, so the router's next advertisement of the same prefix is charged to
 // SLAACIgnoreDuplicate and forms nothing. A machine that is stopped and
 // started again has a new table and tries once more, which is the only event

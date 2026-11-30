@@ -785,6 +785,18 @@ entry below is a test. The DHCPv6 half has its own list after the IPv4 one.
   counter lives as long as the machine and is not persisted, so a restart
   counts from the start again
   (`TestAResumedRetriedAddressFoundInUseSkipsToTheNextCounter`).
+  `IIDModeToken` is the third choice: the caller's own eight octets,
+  `Params6.IIDToken`, are the low half of every address formed, as supplied,
+  with no u/g bit flip and no hashing
+  (`TestATokenAddressIsThePrefixAndTheTokenOverTwoPrefixes`). It reads no link
+  address. New6 refuses a zero token and the identifiers the reserved
+  identifier registry forbids for autoconfiguration, and refuses a non-zero token
+  under another mode (`TestNewSixRefusesATokenParamsItCannotRun`,
+  `TestNewSixRefusesATokenSetUnderAnotherIdentifierMode`). The identifier has
+  no second candidate, so a duplicate ends the prefix as EUI-64's does and no
+  retry is made (`TestADuplicateTokenAddressEndsThePrefixAndNothingElseIsFormed`).
+  The token rides in the Params6 snapshot
+  (`TestATokenRunReplaysFromItsEncodedRecordToTheTokenAddress`).
   BOUND, and it is the one thing on this list that has it: this claim is driven
   at ring 1 and ring 2 against tables and decoded options. There is no run
   against a router advertising on a real link yet, which is the only entry here

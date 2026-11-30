@@ -1052,7 +1052,12 @@ MANIFEST_SHELL_SCRIPTS_N=13
 # runtime/transport_relay_linux_test.go 3 and
 # runtime/relay_renew_dnsmasq_linux_test.go 1; the fifth is a plain unit test in
 # runtime/transport_relay_linux_test.go.
-MIN_DECLARED_TESTS=1445
+#
+# A CALLER-SUPPLIED SLAAC TOKEN IDENTIFIER, claymore666/dhcp-golib#103: 15
+# added, none removed, MEASURED as go test -list, 1445 before and 1460 here.
+# proto/iid6_token_test.go 7, proto/machine6_iid_token_test.go 6 and
+# lease/snapshot6_iid_token_test.go 2; no netns test.
+MIN_DECLARED_TESTS=1460
 
 # How far above MIN_DECLARED_TESTS the tree may drift before the row refuses.
 #

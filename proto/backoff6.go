@@ -255,7 +255,7 @@ type Params6 struct {
 	LinkAddr []byte
 
 	// IID chooses the SLAAC interface identifier; the zero value is EUI-64
-	// from LinkAddr (dhcp-golib#54).
+	// from LinkAddr (dhcp-golib#54, dhcp-golib#103).
 	IID IIDMode
 
 	// IIDSecret, IIDNetIface and IIDNetworkID are RFC 7217 §5's secret_key,
@@ -268,6 +268,11 @@ type Params6 struct {
 	IIDSecret    []byte
 	IIDNetIface  []byte
 	IIDNetworkID []byte
+
+	// IIDToken is the identifier IIDModeToken uses as supplied, in the low 64 bits of every address
+	// formed; the zero value is unset, and New6 refuses it in token mode and a non-zero one in any
+	// other. It is carried in the Params6 snapshot (dhcp-golib#103).
+	IIDToken [8]byte
 
 	// AutoFallback is how long Mode6Auto keeps trying DHCPv6 after a router
 	// has said M=1 before it forms an address from an autonomous prefix
