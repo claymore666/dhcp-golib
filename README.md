@@ -169,6 +169,21 @@ sends the frame there, the IP destination still the server's (RFC 2131
 server nothing was heard for is refused as before. A relay that is no router
 gets a frame it will not forward, and the rebind at T2 keeps the lease
 ([#94](https://github.com/claymore666/dhcp-golib/issues/94)).
+v1.6.0 adds `proto.IIDModeToken`, a third `Params6.IID` choice: the caller's own
+eight octets, `Params6.IIDToken`, are the low half of every SLAAC address
+formed, as supplied, for every advertised prefix (no u/g bit inversion, no
+hashing, no link address read). `proto.New6` refuses a zero token, the
+identifiers RFC 5453 reserves (subnet-router anycast, the `fdff:ffff:ffff:ff80`
+range, and the IANA Ethernet block that RFC 5453's registry holds) and a
+non-zero token under another identifier mode.
+`proto.ValidateIIDToken` is exported so a caller can refuse a value with the
+library's own rule before it builds `Params6`. A duplicate ends the prefix as
+EUI-64's does, with no retry, and the token is carried in the `Params6`
+snapshot, so a replay forms the same addresses
+([#103](https://github.com/claymore666/dhcp-golib/issues/103)). The release
+also carries the CI action pin bumps
+([#102](https://github.com/claymore666/dhcp-golib/pull/102)); library code is
+unaffected by them.
 
 v1.0.0 is the DHCPv6 release, and every row of it is in the tree: the Router
 Advertisement read for the five options the row above names, an address formed
@@ -181,7 +196,7 @@ It moves between tags and without a deprecation cycle. Releases are tagged on
 `main`, so a consumer pins a tag.
 
 What works today, claim by claim with the test that drives each one, is
-[Coverage by claim in `docs/design.md`](docs/design.md#coverage-by-claim-through-v152).
+[Coverage by claim in `docs/design.md`](docs/design.md#coverage-by-claim-through-v160).
 
 ## Usage
 
